@@ -6,7 +6,7 @@
   <title>🍬 馬卡龍二選一投票器</title>
   <!-- 引入 Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- 引入圓潤字體 -->
+  <!-- 引入圓潤可愛字體 -->
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
@@ -80,13 +80,13 @@
         </div>
         <div>
           <h1 class="text-xl font-black tracking-wide text-macaron-cocoa">拍拍二選一</h1>
-          <span id="envBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-macaron-lemonLight text-amber-800 inline-block">
-            模式偵測中...
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-macaron-mintLight text-teal-800 inline-block">
+            ☁️ Google 雲端已連線
           </span>
         </div>
       </div>
 
-      <!-- 隱藏管理員開票彩蛋 (點擊觸發提前開票) -->
+      <!-- 隱藏管理員開票彩蛋 (點擊兩下觸發提前開票) -->
       <button id="adminEggBtn" onclick="triggerSecretReveal()" title="房主隱藏開票"
         class="w-10 h-10 rounded-full bg-macaron-cream hover:bg-macaron-lemonLight border-2 border-dashed border-macaron-lemon flex items-center justify-center text-lg transition-transform active:scale-90">
         👑
@@ -151,8 +151,20 @@
       <!-- 送出建立按鈕 -->
       <button onclick="createPoll()"
         class="w-full py-4 rounded-2xl bg-macaron-pink text-white font-black text-base tracking-wider shadow-btn-pink btn-press transition flex items-center justify-center gap-2">
-        <span>✨ 建立投票並產生專屬連結</span>
+        <span>✨ 上傳雲端並建立投票</span>
       </button>
+
+      <!-- 快速查詢既有投票 (方便在 CodePen 測試輸入 pollId 進入投票) -->
+      <div class="pt-2 border-t border-dashed border-macaron-pinkLight">
+        <div class="flex gap-2">
+          <input type="text" id="quickPollIdInput" placeholder="已有投票編號？輸入 P... 直接進入"
+            class="flex-1 px-3 py-2 rounded-xl bg-macaron-cream border border-macaron-pinkLight text-xs font-bold text-macaron-cocoa focus:outline-none focus:border-macaron-mint">
+          <button onclick="jumpToPollById()"
+            class="px-3.5 py-2 rounded-xl bg-macaron-mint text-white font-black text-xs shadow-sm hover:opacity-90 transition">
+            前往
+          </button>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== 畫面 2：進行投票 / 定時開票 (Vote View) ==================== -->
@@ -168,9 +180,15 @@
 
       <!-- 題目標題 -->
       <div class="text-center px-1">
-        <span id="pollBadge" class="inline-block text-[11px] font-bold px-3 py-0.5 rounded-full bg-macaron-lavender/30 text-indigo-700 mb-1.5">
-          #P000000
-        </span>
+        <div class="flex items-center justify-center gap-1.5 mb-1.5">
+          <span id="pollBadge" class="inline-block text-[11px] font-bold px-3 py-0.5 rounded-full bg-macaron-lavender/30 text-indigo-700">
+            #P000000
+          </span>
+          <button onclick="fetchPollData(activePollId)" title="重新整理最新狀態"
+            class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-macaron-cream border border-gray-200 text-macaron-cocoaMuted hover:bg-gray-100">
+            🔄 同步
+          </button>
+        </div>
         <h2 id="pollTitleDisplay" class="text-xl font-black text-macaron-cocoa leading-snug">
           載入題目中...
         </h2>
@@ -271,10 +289,9 @@
 
   <script>
     // =========================================================================
-    // 🔗 填入您的 Google Apps Script 部署網址 (Web App URL)
-    // 若維持空字串 ""，系統會自動啟用【CodePen 模擬模式】，無需後端即可直接測試完整流程！
+    // 🔗 您的 Google Apps Script 部署網址 (Web App URL)
     // =========================================================================
-    const GAS_API_URL = "";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzJafQdhb8ii3vbl-8UOxvSAyqMw13C2fcSKCiMZpbHboJVNCK8HPKCCUxC8KrA3tyo/exec";
 
     // 狀態管理
     let base64ImgA = "";
@@ -286,7 +303,6 @@
 
     // 頁面載入初始化
     window.addEventListener('DOMContentLoaded', () => {
-      updateEnvBadge();
       addMinutesToDeadline(10); // 預設 10 分鐘後開票
 
       // 檢查網址參數 ?poll=P...
@@ -296,17 +312,6 @@
         fetchPollData(pollId);
       }
     });
-
-    function updateEnvBadge() {
-      const badge = document.getElementById('envBadge');
-      if (GAS_API_URL && GAS_API_URL.startsWith('http')) {
-        badge.textContent = '☁️ Google 雲端已連線';
-        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-macaron-mintLight text-teal-800 inline-block';
-      } else {
-        badge.textContent = '🧪 CodePen 單機模擬模式';
-        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-macaron-lemonLight text-amber-800 inline-block';
-      }
-    }
 
     // 快速設定截止時間
     function addMinutesToDeadline(mins) {
@@ -339,7 +344,7 @@
           ctx.clearRect(0, 0, SIZE, SIZE);
           ctx.drawImage(img, startX, startY, cropSize, cropSize, 0, 0, SIZE, SIZE);
 
-          // 壓縮輸出為 JPEG
+          // 壓縮輸出為 JPEG (品質 0.8，確保上傳 GAS 速度與流暢度)
           const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
 
           if (slot === 'A') {
@@ -353,7 +358,7 @@
             document.getElementById('previewB').classList.remove('hidden');
             document.getElementById('placeholderB').classList.add('hidden');
           }
-          showToast(`📸 選項 ${slot} 已自動裁切為 1:1 正方形！`);
+          showToast(`📸 選項 ${slot} 已完成 1:1 裁切壓縮！`);
         };
         img.src = e.target.result;
       };
@@ -375,7 +380,7 @@
       }
 
       const pollId = 'P' + Date.now();
-      toggleLoading(true, '正在上傳照片至 Google Drive...');
+      toggleLoading(true, '正在將照片存入 Google Drive...');
 
       const payload = {
         action: 'create',
@@ -387,41 +392,26 @@
       };
 
       try {
-        if (GAS_API_URL) {
-          const res = await fetch(GAS_API_URL, {
-            method: 'POST',
-            body: JSON.stringify(payload)
-          });
-          const data = await res.json();
-          if (!data.success) throw new Error(data.error || '建立失敗');
-        } else {
-          // CodePen 模擬模式存入 localStorage
-          await new Promise(r => setTimeout(r, 600));
-          const mockRecord = {
-            id: pollId,
-            title: title,
-            imgA: base64ImgA,
-            imgB: base64ImgB,
-            votesA: 0,
-            votesB: 0,
-            status: 'open',
-            deadline: deadlineISO
-          };
-          localStorage.setItem('macaron_poll_' + pollId, JSON.stringify(mockRecord));
-        }
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || '建立投票失敗');
 
-        // 更新網址列 ?poll=P... (安全相容 CodePen iframe)
+        // 嘗試更新網址列 ?poll=P... (在 CodePen 沙盒中若受限會安全略過)
         try {
           const url = new URL(window.location.href);
           url.searchParams.set('poll', pollId);
           window.history.pushState({}, '', url);
         } catch (e) {}
 
-        showToast('🎉 投票建立成功！');
+        showToast('🎉 雲端建立成功！');
         await fetchPollData(pollId);
 
       } catch (err) {
-        alert('錯誤：' + err.message);
+        alert('建立失敗：' + err.message);
       } finally {
         toggleLoading(false);
       }
@@ -429,21 +419,14 @@
 
     // 3. 讀取投票資料 (對應 GAS doGet ?poll=...)
     async function fetchPollData(pollId) {
-      activePollId = pollId;
-      toggleLoading(true, '正在讀取投票資訊...');
+      if (!pollId) return;
+      activePollId = pollId.trim();
+      toggleLoading(true, '正在從 Google Sheets 讀取資料...');
 
       try {
-        let data;
-        if (GAS_API_URL) {
-          const res = await fetch(`${GAS_API_URL}?poll=${encodeURIComponent(pollId)}`);
-          data = await res.json();
-          if (data.error) throw new Error(data.error);
-        } else {
-          await new Promise(r => setTimeout(r, 300));
-          const saved = localStorage.getItem('macaron_poll_' + pollId);
-          if (!saved) throw new Error('找不到此投票資料（模擬模式下請先建立投票）');
-          data = JSON.parse(saved);
-        }
+        const res = await fetch(`${GAS_API_URL}?poll=${encodeURIComponent(activePollId)}`);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
 
         activePollData = data;
         renderPollScreen(data);
@@ -454,6 +437,13 @@
       } finally {
         toggleLoading(false);
       }
+    }
+
+    // 透過輸入編號快速跳轉 (方便在 CodePen 測試)
+    function jumpToPollById() {
+      const id = document.getElementById('quickPollIdInput').value.trim();
+      if (!id) return showToast('⚠️ 請輸入投票編號 (例如 P173...)');
+      fetchPollData(id);
     }
 
     // 4. 渲染投票與開票畫面
@@ -476,6 +466,7 @@
 
         if (isRevealed) {
           clearInterval(timerHandle);
+          // 若倒數剛歸零且畫面尚未抓到最終票數，可向後端確認一次最新票數
           renderRevealedState(data);
         } else {
           renderVotingState(data, remaining);
@@ -486,7 +477,7 @@
       timerHandle = setInterval(tick, 1000);
     }
 
-    // 投票進行中畫面 (票數保密)
+    // 投票進行中畫面 (開票前隱藏票數)
     function renderVotingState(data, ms) {
       const h = Math.floor(ms / 3600000);
       const m = Math.floor((ms % 3600000) / 60000);
@@ -563,33 +554,26 @@
         return showToast('🙈 你已經投過票囉！請等待時間到自動開票');
       }
 
-      toggleLoading(true, `正在為選項 ${choice} 投票...`);
+      toggleLoading(true, `正在寫入雲端票箱 (${choice})...`);
 
       try {
-        if (GAS_API_URL) {
-          const res = await fetch(GAS_API_URL, {
-            method: 'POST',
-            body: JSON.stringify({
-              action: 'vote',
-              pollId: activePollId,
-              choice: choice
-            })
-          });
-          const result = await res.json();
-          if (!result.success) throw new Error(result.error || '投票失敗');
-          // 更新本地計數並重新抓取最新票數
-          if (choice === 'A') activePollData.votesA += 1;
-          if (choice === 'B') activePollData.votesB += 1;
-        } else {
-          await new Promise(r => setTimeout(r, 300));
-          if (choice === 'A') activePollData.votesA += 1;
-          if (choice === 'B') activePollData.votesB += 1;
-          localStorage.setItem('macaron_poll_' + activePollId, JSON.stringify(activePollData));
-        }
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'vote',
+            pollId: activePollId,
+            choice: choice
+          })
+        });
+        const result = await res.json();
+        if (!result.success) throw new Error(result.error || '投票失敗');
 
         localStorage.setItem('voted_choice_' + activePollId, choice);
         showToast(`💖 投票成功！你選擇了選項 ${choice}`);
-        renderPollScreen(activePollData);
+        
+        // 重新向 GAS 同步最新資料
+        await fetchPollData(activePollId);
 
       } catch (err) {
         showToast('❌ ' + err.message);
@@ -615,25 +599,20 @@
       toggleLoading(true, '👑 房主提前開票中...');
 
       try {
-        if (GAS_API_URL) {
-          const res = await fetch(GAS_API_URL, {
-            method: 'POST',
-            body: JSON.stringify({
-              action: 'reveal',
-              pollId: activePollId
-            })
-          });
-          const result = await res.json();
-          if (!result.success) throw new Error(result.error || '開票失敗');
-          // 重新向後端撈取最新票數與狀態
-          await fetchPollData(activePollId);
-        } else {
-          await new Promise(r => setTimeout(r, 300));
-          activePollData.status = 'revealed';
-          localStorage.setItem('macaron_poll_' + activePollId, JSON.stringify(activePollData));
-          renderPollScreen(activePollData);
-        }
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'reveal',
+            pollId: activePollId
+          })
+        });
+        const result = await res.json();
+        if (!result.success) throw new Error(result.error || '開票失敗');
+
         showToast('🎊 已提前結束並公開票數！');
+        await fetchPollData(activePollId);
+
       } catch (err) {
         showToast('❌ ' + err.message);
       } finally {
@@ -648,9 +627,9 @@
       const shareLink = url.toString();
 
       navigator.clipboard.writeText(shareLink).then(() => {
-        showToast('📋 已複製專屬連結！快傳到群組邀請投票');
+        showToast(`📋 已複製連結！投票編號：${activePollId}`);
       }).catch(() => {
-        prompt('請手動複製專屬投票網址：', shareLink);
+        prompt('請複製以下專屬投票網址：', shareLink);
       });
     }
 
