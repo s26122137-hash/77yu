@@ -13,10 +13,10 @@
       min-height: 100vh;
     }
     .macaron-card {
-      background: rgba(255, 255, 255, 0.88);
+      background: rgba(255, 255, 255, 0.9);
       backdrop-filter: blur(12px);
       border: 2px solid #FFFFFF;
-      box-shadow: 0 12px 32px rgba(244, 114, 182, 0.12);
+      box-shadow: 0 12px 32px rgba(244, 114, 182, 0.14);
     }
     .btn-macaron-pink {
       background: linear-gradient(135deg, #FF9A9E 0%, #FECFEF 100%);
@@ -44,7 +44,7 @@
       transform: scale(0.97);
     }
     @keyframes popIn {
-      0% { transform: scale(0.9); opacity: 0; }
+      0% { transform: scale(0.92); opacity: 0; }
       100% { transform: scale(1); opacity: 1; }
     }
     .animate-pop {
@@ -65,14 +65,14 @@
 
     <!-- 右上角隱藏彩蛋：連續點擊 3 次開啟管理員提前開票面板 -->
     <button id="secretEggBtn" onclick="handleSecretClick()" title="裝飾小糖果"
-      class="w-9 h-9 rounded-full bg-white/80 shadow-sm flex items-center justify-center text-lg hover:rotate-12 transition select-none">
+      class="w-9 h-9 rounded-full bg-white/85 shadow-sm flex items-center justify-center text-lg hover:rotate-12 transition select-none">
       🍬
     </button>
   </header>
 
   <!-- CodePen 測試專用快速切換條（方便在 iframe 內模擬切換不同投票） -->
   <div class="max-w-lg mx-auto px-4 mt-3">
-    <div class="bg-white/70 border border-purple-100 rounded-2xl px-3 py-2 flex items-center gap-2 text-xs shadow-sm">
+    <div class="bg-white/75 border border-purple-100 rounded-2xl px-3 py-2 flex items-center gap-2 text-xs shadow-sm">
       <span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 font-bold shrink-0">測試導覽</span>
       <input id="quickPollInput" type="text" placeholder="貼上 pollId (如 P173...)" 
         class="w-full bg-transparent outline-none text-slate-600 placeholder-slate-400" />
@@ -161,7 +161,7 @@
       </button>
     </section>
 
-    <!-- ==================== 2. 分享連結成功彈窗區塊 ==================== -->
+    <!-- ==================== 2. 分享連結成功區塊 ==================== -->
     <section id="shareSuccessBox" class="hidden macaron-card rounded-3xl p-6 mb-5 border-2 border-teal-200 animate-pop">
       <div class="text-center">
         <div class="w-14 h-14 mx-auto rounded-full bg-teal-100 flex items-center justify-center text-3xl mb-2">🎉</div>
@@ -297,7 +297,7 @@
     // ==========================================
     // 設定與狀態變數
     // ==========================================
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxA34yV6kMKy4ScQq4m0xdZ1fsDXlLaOrrQc8ZMX1fdcS6v8Jnh77xDZk4VV79hesks/exec";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwQceEYhSjKouMfMm6PmLwyxFnbrwGb1bB_hPNDrTpJVG7WGSzUNvdGEJAWLjwQpv23/exec";
 
     let imgBase64A = "";
     let imgBase64B = "";
@@ -406,13 +406,11 @@
           currentPollId = pollId;
           document.getElementById("quickPollInput").value = pollId;
 
-          // 產生專屬分享連結
           const baseUrl = window.location.href.split("?")[0];
           const shareUrl = `${baseUrl}?poll=${pollId}`;
           document.getElementById("shareUrlInput").value = shareUrl;
           document.getElementById("shareSuccessBox").classList.remove("hidden");
 
-          // 嘗試更新網址列（若在 CodePen iframe 內被擋下則自動忽略）
           try {
             window.history.pushState({}, "", `?poll=${pollId}`);
           } catch (e) {}
@@ -452,7 +450,6 @@
           return;
         }
 
-        // 切換顯示畫面
         document.getElementById("createView").classList.add("hidden");
         document.getElementById("shareSuccessBox").classList.add("hidden");
         document.getElementById("voteView").classList.remove("hidden");
@@ -482,7 +479,6 @@
         const isRevealed = data.status === "revealed" || isExpired;
 
         if (isRevealed) {
-          // 已開票 / 已截止狀態
           clearInterval(countdownTimer);
           document.getElementById("pollBadge").textContent = "🔒 已截止開票";
           document.getElementById("pollBadge").className = "px-3 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-700";
@@ -491,11 +487,9 @@
 
           renderResults(data.votesA, data.votesB);
         } else {
-          // 進行中狀態
           document.getElementById("pollBadge").textContent = "🟢 投票進行中";
           document.getElementById("pollBadge").className = "px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-700";
 
-          // 檢查本機是否已投過票
           document.getElementById("btnVoteA").classList.remove("hidden");
           document.getElementById("btnVoteB").classList.remove("hidden");
           document.getElementById("resultA").classList.add("hidden");
@@ -517,7 +511,6 @@
             document.getElementById("btnVoteB").classList.remove("opacity-60", "cursor-not-allowed");
           }
 
-          // 更新倒數計時文字
           if (deadlineTime) {
             const diff = deadlineTime - now;
             const hrs = Math.floor(diff / (1000 * 60 * 60));
@@ -535,7 +528,6 @@
       countdownTimer = setInterval(updateState, 1000);
     }
 
-    // 渲染開票長條圖與皇冠
     function renderResults(votesA, votesB) {
       const total = votesA + votesB;
       const pctA = total === 0 ? 0 : Math.round((votesA / total) * 100);
@@ -556,7 +548,6 @@
         document.getElementById("barB").style.width = `${pctB}%`;
       }, 80);
 
-      // 顯示獲勝皇冠
       document.getElementById("winnerCrownA").classList.toggle("hidden", !(votesA > votesB));
       document.getElementById("winnerCrownB").classList.toggle("hidden", !(votesB > votesA));
     }
@@ -597,7 +588,6 @@
       }
     }
 
-    // 右上角彩蛋：連點 3 下開啟/關閉管理員面板
     function handleSecretClick() {
       secretClickCount++;
       clearTimeout(secretClickTimer);
@@ -648,7 +638,6 @@
     function jumpToPoll() {
       const val = document.getElementById("quickPollInput").value.trim();
       if (!val) return showToast("請先輸入投票編號");
-      // 支援貼上完整網址或純 pollId
       const match = val.match(/poll=([^&]+)/);
       loadPollData(match ? match[1] : val);
     }
