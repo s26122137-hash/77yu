@@ -1,1 +1,1017 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>水潤生活 - 智慧喝水提醒小幫手</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts 思源黑體與 Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- 引入 Phosphor Icons 圖示庫 -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        water: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
 
+    <style>
+        /* 自定義水波動畫與玻璃擬態效果 */
+        body {
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 50%, #e0f7fa 100%);
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 10px 30px -5px rgba(14, 165, 233, 0.12);
+        }
+
+        /* 水波容器 */
+        .water-circle {
+            position: relative;
+            overflow: hidden;
+            border-radius: 50%;
+            box-shadow: inset 0 0 20px rgba(2, 132, 199, 0.2), 0 10px 25px rgba(14, 165, 233, 0.25);
+            background: linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%);
+        }
+
+        /* 水波層 */
+        .wave-container {
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            width: 100%;
+            height: 0%; /* 由 JS 動態控制高度百分比 */
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            transition: height 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .wave {
+            position: absolute;
+            top: -18px;
+            left: 0;
+            width: 200%;
+            height: 20px;
+            background-repeat: repeat-x;
+            background-size: 50% 20px;
+        }
+
+        .wave-back {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 88.7'%3E%3Cpath d='M800 56.9c-155.5 0-204.9-50-405.5-49.9-200 0-250 49.9-394.5 49.9v31.8h800v-.2-31.6z' fill='%237dd3fc' opacity='0.6'/%3E%3C/svg%3E");
+            animation: wave-move 7s linear infinite;
+            top: -16px;
+        }
+
+        .wave-front {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 88.7'%3E%3Cpath d='M800 56.9c-155.5 0-204.9-50-405.5-49.9-200 0-250 49.9-394.5 49.9v31.8h800v-.2-31.6z' fill='%2338bdf8'/%3E%3C/svg%3E");
+            animation: wave-move 4s linear infinite reverse;
+            top: -14px;
+        }
+
+        @keyframes wave-move {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f0f9ff;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #bae6fd;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #7dd3fc;
+        }
+
+        /* 彈窗動畫 */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(1.4); opacity: 0; }
+        }
+        .animate-pulse-ring {
+            animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-700 antialiased selection:bg-water-200 selection:text-water-800 pb-12">
+
+    <!-- 頂部導覽列 -->
+    <header class="max-w-5xl mx-auto px-4 pt-6 pb-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-water-400 to-water-600 flex items-center justify-center text-white shadow-lg shadow-water-500/30">
+                <i class="ph-fill ph-drop text-2xl"></i>
+            </div>
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">水潤生活</h1>
+                <p class="text-xs sm:text-sm text-slate-500" id="currentDateDisplay">載入日期中...</p>
+            </div>
+        </div>
+
+        <!-- 通知權限與音效測試按鈕 -->
+        <div class="flex items-center gap-2">
+            <button id="btnTestSound" onclick="playWaterDropSound(); showToast('已播放清脆水滴音效 💧')" class="px-3 py-2 rounded-xl bg-white/80 hover:bg-white text-water-600 border border-water-200 text-sm font-medium transition flex items-center gap-1.5 shadow-sm active:scale-95" title="測試水滴音效">
+                <i class="ph-fill ph-speaker-high text-lg"></i>
+                <span class="hidden sm:inline">測試音效</span>
+            </button>
+            <button id="btnRequestNotif" onclick="requestNotificationPermission()" class="px-3.5 py-2 rounded-xl bg-water-500 hover:bg-water-600 text-white text-sm font-medium transition flex items-center gap-1.5 shadow-md shadow-water-500/20 active:scale-95">
+                <i class="ph-fill ph-bell-ringing text-lg"></i>
+                <span id="notifBtnText">開啟桌面通知</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 主要內容網格 -->
+    <main class="max-w-5xl mx-auto px-4 mt-2 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- 左側欄：飲水進度與快速加水 (7欄) -->
+        <div class="lg:col-span-7 flex flex-col gap-6">
+            
+            <!-- 進度視覺化卡片 -->
+            <section class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col items-center relative overflow-hidden">
+                <!-- 目標設定按鈕 -->
+                <div class="w-full flex justify-between items-center mb-4">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-water-100 text-water-700">
+                        <i class="ph-fill ph-target"></i> 今日飲水進度
+                    </span>
+                    <button onclick="openGoalModal()" class="text-sm text-slate-500 hover:text-water-600 flex items-center gap-1 transition bg-slate-100/80 hover:bg-water-50 px-3 py-1.5 rounded-xl">
+                        <span>目標: <strong id="goalDisplay" class="text-slate-700">2000</strong> ml</span>
+                        <i class="ph ph-pencil-simple"></i>
+                    </button>
+                </div>
+
+                <!-- 圓形水波進度球 -->
+                <div class="water-circle w-56 h-56 sm:w-64 sm:h-64 my-2 flex flex-col items-center justify-center border-4 border-white">
+                    <div id="waveContainer" class="wave-container" style="height: 0%;">
+                        <div class="wave wave-back"></div>
+                        <div class="wave wave-front"></div>
+                    </div>
+                    <!-- 文字資訊層 -->
+                    <div class="relative z-10 text-center pointer-events-none select-none px-4">
+                        <div id="percentDisplay" class="text-4xl sm:text-5xl font-bold text-slate-800 drop-shadow-sm transition-colors duration-300">0%</div>
+                        <div id="amountDisplay" class="text-sm sm:text-base font-medium text-slate-600 mt-1 transition-colors duration-300">0 / 2000 ml</div>
+                        <div id="remainingDisplay" class="text-xs text-slate-500 mt-2 bg-white/70 backdrop-blur-sm px-2.5 py-0.5 rounded-full inline-block">還差 2000 ml</div>
+                    </div>
+                </div>
+
+                <!-- 鼓勵標語 -->
+                <p id="motivationText" class="text-sm text-slate-600 mt-4 text-center font-medium">
+                    新的一天，從一杯溫開水開始吧！✨
+                </p>
+
+                <!-- 快速加水區 -->
+                <div class="w-full mt-6 pt-6 border-t border-slate-200/60">
+                    <h2 class="text-sm font-semibold text-slate-600 mb-3 flex items-center gap-1.5">
+                        <i class="ph-fill ph-plus-circle text-water-500 text-lg"></i> 快速記錄飲水
+                    </h2>
+                    <div class="grid grid-cols-3 gap-3">
+                        <button onclick="addWater(150, '咖啡杯')" class="group flex flex-col items-center justify-center p-3.5 rounded-2xl bg-white hover:bg-water-50 border border-slate-200/80 hover:border-water-300 transition shadow-sm hover:shadow active:scale-95">
+                            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 group-hover:scale-110 transition flex items-center justify-center mb-1.5">
+                                <i class="ph-fill ph-coffee text-2xl"></i>
+                            </div>
+                            <span class="font-bold text-slate-700 text-sm sm:text-base">+150 ml</span>
+                            <span class="text-xs text-slate-400">咖啡杯</span>
+                        </button>
+
+                        <button onclick="addWater(250, '馬克杯')" class="group flex flex-col items-center justify-center p-3.5 rounded-2xl bg-white hover:bg-water-50 border border-slate-200/80 hover:border-water-300 transition shadow-sm hover:shadow active:scale-95">
+                            <div class="w-10 h-10 rounded-xl bg-water-50 text-water-600 group-hover:scale-110 transition flex items-center justify-center mb-1.5">
+                                <i class="ph-fill ph-brandy text-2xl"></i>
+                            </div>
+                            <span class="font-bold text-slate-700 text-sm sm:text-base">+250 ml</span>
+                            <span class="text-xs text-slate-400">馬克杯</span>
+                        </button>
+
+                        <button onclick="addWater(500, '隨行水瓶')" class="group flex flex-col items-center justify-center p-3.5 rounded-2xl bg-white hover:bg-water-50 border border-slate-200/80 hover:border-water-300 transition shadow-sm hover:shadow active:scale-95">
+                            <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 group-hover:scale-110 transition flex items-center justify-center mb-1.5">
+                                <i class="ph-fill ph-pint-glass text-2xl"></i>
+                            </div>
+                            <span class="font-bold text-slate-700 text-sm sm:text-base">+500 ml</span>
+                            <span class="text-xs text-slate-400">隨行水瓶</span>
+                        </button>
+                    </div>
+
+                    <!-- 自訂毫升數輸入 -->
+                    <form onsubmit="handleCustomAdd(event)" class="mt-3 flex gap-2">
+                        <div class="relative flex-1">
+                            <input type="number" id="customAmountInput" min="1" max="3000" placeholder="輸入自訂水量 (例如: 350)" class="w-full pl-4 pr-10 py-2.5 rounded-xl bg-white border border-slate-200 focus:outline-none focus:border-water-400 focus:ring-2 focus:ring-water-200 text-sm transition">
+                            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">ml</span>
+                        </div>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-water-500 hover:bg-water-600 text-white font-medium text-sm transition shadow-sm active:scale-95 whitespace-nowrap">
+                            加入
+                        </button>
+                    </form>
+                </div>
+            </section>
+        </div>
+
+        <!-- 右側欄：智慧提醒設定 & 今日紀錄 (5欄) -->
+        <div class="lg:col-span-5 flex flex-col gap-6">
+            
+            <!-- 智慧提醒面板 -->
+            <section class="glass-card rounded-3xl p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i class="ph-fill ph-alarm text-water-500 text-xl"></i> 智慧喝水提醒
+                    </h2>
+                    <!-- 提醒總開關 -->
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="reminderToggle" class="sr-only peer" checked onchange="toggleReminder()">
+                        <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-water-500"></div>
+                    </label>
+                </div>
+
+                <!-- 倒數計時器顯示區塊 -->
+                <div id="countdownBox" class="bg-gradient-to-r from-water-500 to-cyan-500 rounded-2xl p-4 text-white shadow-md shadow-water-500/20 mb-5 flex items-center justify-between transition-opacity duration-300">
+                    <div>
+                        <div class="text-xs text-water-100 font-medium flex items-center gap-1">
+                            <i class="ph-fill ph-hourglass-medium"></i>
+                            <span id="countdownStatusText">距離下次喝水提醒</span>
+                        </div>
+                        <div id="countdownTimer" class="text-2xl sm:text-3xl font-bold tracking-wider font-mono mt-0.5">
+                            45:00
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <button onclick="resetCountdown()" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-medium backdrop-blur-sm transition flex items-center gap-1" title="重新計算倒數">
+                            <i class="ph ph-arrows-clockwise"></i> 重置計時
+                        </button>
+                        <button onclick="triggerReminderNow()" class="px-3 py-1.5 rounded-xl bg-white text-water-600 hover:bg-water-50 text-xs font-bold shadow-sm transition flex items-center gap-1">
+                            <i class="ph-fill ph-bell-ringing"></i> 立即測試
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 提醒間隔與作息設定 -->
+                <div class="space-y-4 text-sm">
+                    <div>
+                        <label class="block text-slate-600 font-medium mb-1.5">提醒間隔時間</label>
+                        <div class="grid grid-cols-4 gap-2 mb-2">
+                            <button type="button" onclick="setIntervalPreset(30)" class="interval-btn py-1.5 rounded-xl border text-center font-medium transition" data-val="30">30 分</button>
+                            <button type="button" onclick="setIntervalPreset(45)" class="interval-btn py-1.5 rounded-xl border text-center font-medium transition" data-val="45">45 分</button>
+                            <button type="button" onclick="setIntervalPreset(60)" class="interval-btn py-1.5 rounded-xl border text-center font-medium transition" data-val="60">60 分</button>
+                            <button type="button" onclick="setIntervalPreset(90)" class="interval-btn py-1.5 rounded-xl border text-center font-medium transition" data-val="90">90 分</button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-slate-500">自訂分鐘：</span>
+                            <input type="number" id="customIntervalInput" min="1" max="480" value="45" onchange="handleCustomIntervalChange()" class="w-20 px-2.5 py-1 rounded-lg border border-slate-200 text-center text-sm focus:outline-none focus:border-water-400">
+                            <span class="text-xs text-slate-500">分鐘一次</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-200/60">
+                        <label class="block text-slate-600 font-medium mb-1.5 flex items-center justify-between">
+                            <span>提醒作息時段 (非此時段自動靜音)</span>
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <input type="time" id="activeStartTime" value="09:00" onchange="saveSettings()" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-water-400">
+                            <span class="text-slate-400">至</span>
+                            <input type="time" id="activeEndTime" value="22:00" onchange="saveSettings()" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-water-400">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 今日喝水紀錄列表 -->
+            <section class="glass-card rounded-3xl p-6 flex-1 flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i class="ph-fill ph-clock-counter-clockwise text-water-500 text-xl"></i> 今日飲水紀錄
+                        <span id="recordCountBadge" class="text-xs bg-water-100 text-water-700 px-2 py-0.5 rounded-full font-semibold">0</span>
+                    </h2>
+                    <button onclick="openResetConfirmModal()" class="text-xs text-rose-500 hover:text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition flex items-center gap-1">
+                        <i class="ph ph-trash"></i> 重置今日
+                    </button>
+                </div>
+
+                <!-- 紀錄清單容器 -->
+                <div id="recordsList" class="flex-1 overflow-y-auto max-h-64 space-y-2 pr-1">
+                    <!-- 空狀態提示 -->
+                    <div id="emptyRecordsState" class="text-center py-8 text-slate-400">
+                        <i class="ph ph-drop-slash text-3xl mb-2 opacity-60"></i>
+                        <p class="text-sm">今天還沒有喝水紀錄喔！</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- 1. 喝水提醒視覺彈窗 (Modal) -->
+    <div id="reminderModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 transition-opacity">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border border-water-100 transform transition-all scale-100">
+            <div class="relative w-20 h-20 mx-auto mb-4 flex items-center justify-center">
+                <div class="absolute inset-0 bg-water-400 rounded-full animate-pulse-ring"></div>
+                <div class="relative w-16 h-16 bg-gradient-to-br from-water-400 to-water-600 rounded-full flex items-center justify-center text-white shadow-lg">
+                    <i class="ph-fill ph-drop text-3xl"></i>
+                </div>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 mb-1">該補充水分囉！💧</h3>
+            <p class="text-sm text-slate-500 mb-6">適時喝水能促進新陳代謝、保持專注力。現在就喝一杯水吧！</p>
+            
+            <div class="grid grid-cols-2 gap-2.5 mb-3">
+                <button onclick="quickDrinkFromModal(250)" class="py-2.5 px-4 rounded-xl bg-water-500 hover:bg-water-600 text-white font-semibold text-sm shadow-md shadow-water-500/20 transition active:scale-95">
+                    喝一杯 (+250ml)
+                </button>
+                <button onclick="quickDrinkFromModal(150)" class="py-2.5 px-4 rounded-xl bg-water-100 hover:bg-water-200 text-water-700 font-semibold text-sm transition active:scale-95">
+                    喝半杯 (+150ml)
+                </button>
+            </div>
+            <button onclick="closeReminderModal()" class="w-full py-2 text-xs text-slate-400 hover:text-slate-600 transition">
+                稍後再說（重新開始倒數）
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. 修改每日目標彈窗 (Modal) -->
+    <div id="goalModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-slate-800 mb-1">設定每日喝水目標</h3>
+            <p class="text-xs text-slate-500 mb-4">一般成人建議每日飲水量約 2000ml ~ 2500ml。</p>
+            
+            <div class="flex gap-2 mb-3">
+                <button type="button" onclick="document.getElementById('goalInput').value = 1500" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-water-50 text-xs font-medium text-slate-600">1500ml</button>
+                <button type="button" onclick="document.getElementById('goalInput').value = 2000" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-water-50 text-xs font-medium text-slate-600">2000ml</button>
+                <button type="button" onclick="document.getElementById('goalInput').value = 2500" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-water-50 text-xs font-medium text-slate-600">2500ml</button>
+                <button type="button" onclick="document.getElementById('goalInput').value = 3000" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-water-50 text-xs font-medium text-slate-600">3000ml</button>
+            </div>
+
+            <div class="relative mb-5">
+                <input type="number" id="goalInput" min="200" max="10000" step="50" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-water-500 font-bold text-slate-700">
+                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-slate-400">ml</span>
+            </div>
+
+            <div class="flex gap-2 justify-end">
+                <button onclick="closeGoalModal()" class="px-4 py-2 rounded-xl text-sm text-slate-500 hover:bg-slate-100 transition">取消</button>
+                <button onclick="saveGoal()" class="px-5 py-2 rounded-xl text-sm bg-water-500 hover:bg-water-600 text-white font-medium shadow-sm transition">儲存目標</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 重置確認彈窗 (Modal - 取代原生 confirm) -->
+    <div id="resetConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-xs w-full p-6 text-center shadow-2xl">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-500 flex items-center justify-center mx-auto mb-3">
+                <i class="ph-fill ph-warning-circle text-2xl"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800 mb-1">確定重置今日進度？</h3>
+            <p class="text-xs text-slate-500 mb-5">這將會清空今天所有的飲水紀錄與容量，且無法復原。</p>
+            <div class="flex gap-2">
+                <button onclick="closeResetConfirmModal()" class="flex-1 py-2 rounded-xl text-sm bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium transition">取消</button>
+                <button onclick="confirmResetToday()" class="flex-1 py-2 rounded-xl text-sm bg-rose-500 hover:bg-rose-600 text-white font-medium transition">確定重置</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 浮動輕提示 (Toast) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-800/90 text-white px-4 py-2.5 rounded-full text-sm font-medium shadow-lg backdrop-blur-md transition-all duration-300 opacity-0 translate-y-4 pointer-events-none flex items-center gap-2">
+        <span id="toastMessage">提示訊息</span>
+    </div>
+
+    <script>
+        /**
+         * 水潤生活 - 喝水提醒應用程式核心邏輯
+         * 使用 localStorage 儲存狀態，並透過 Web Audio API 合成清脆水滴音效
+         */
+
+        const STORAGE_KEY = 'water_reminder_app_v1';
+
+        // 預設應用程式狀態
+        let appState = {
+            date: getTodayString(),
+            dailyGoal: 2000,
+            records: [], // { id, amount, label, time }
+            settings: {
+                reminderEnabled: true,
+                intervalMinutes: 45,
+                activeStart: '09:00',
+                activeEnd: '22:00'
+            },
+            nextReminderTimestamp: null
+        };
+
+        let countdownTimerId = null;
+
+        // 初始化應用程式
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            checkNewDay();
+            updateDateDisplay();
+            syncSettingsUI();
+            updateProgressUI();
+            renderRecords();
+            checkNotificationStatus();
+            initCountdown();
+
+            // 每分鐘檢查一次是否跨日
+            setInterval(checkNewDay, 60000);
+        });
+
+        // 取得今日日期字串 (YYYY-MM-DD)
+        function getTodayString() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // 更新頂部日期顯示
+        function updateDateDisplay() {
+            const now = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            document.getElementById('currentDateDisplay').textContent = now.toLocaleDateString('zh-TW', options);
+        }
+
+        // 從 localStorage 讀取資料
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    appState = {
+                        ...appState,
+                        ...parsed,
+                        settings: { ...appState.settings, ...(parsed.settings || {}) }
+                    };
+                }
+            } catch (e) {
+                console.error('讀取儲存資料失敗:', e);
+            }
+        }
+
+        // 儲存資料至 localStorage
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error('儲存資料失敗:', e);
+            }
+        }
+
+        // 檢查是否已跨日，若跨日則自動重置今日飲水紀錄
+        function checkNewDay() {
+            const today = getTodayString();
+            if (appState.date !== today) {
+                appState.date = today;
+                appState.records = [];
+                saveState();
+                updateDateDisplay();
+                updateProgressUI();
+                renderRecords();
+                showToast('新的一天開始了，今日飲水進度已自動重置 🌅');
+            }
+        }
+
+        // ================= 飲水紀錄與進度邏輯 =================
+
+        // 新增一筆喝水紀錄
+        function addWater(amount, label = '飲水') {
+            const parsedAmount = parseInt(amount, 10);
+            if (isNaN(parsedAmount) || parsedAmount <= 0) return;
+
+            checkNewDay(); // 確保記錄在正確的日期
+
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            const newRecord = {
+                id: Date.now().toString() + Math.random().toString(36).substr(2, 4),
+                amount: parsedAmount,
+                label: label,
+                time: timeStr
+            };
+
+            const prevTotal = getTotalWater();
+            appState.records.unshift(newRecord);
+            saveState();
+
+            // 播放水滴音效
+            playWaterDropSound();
+
+            // 更新畫面
+            updateProgressUI();
+            renderRecords();
+
+            // 喝水後自動重置下次提醒倒數
+            if (appState.settings.reminderEnabled) {
+                resetCountdown(true);
+            }
+
+            const newTotal = getTotalWater();
+            if (prevTotal < appState.dailyGoal && newTotal >= appState.dailyGoal) {
+                showToast('🎉 太棒了！你已經達成今日喝水目標！');
+            } else {
+                showToast(`已記錄 +${parsedAmount}ml (${label}) 💧`);
+            }
+        }
+
+        // 處理自訂水量表單提交
+        function handleCustomAdd(e) {
+            e.preventDefault();
+            const input = document.getElementById('customAmountInput');
+            const val = parseInt(input.value, 10);
+            if (val && val > 0) {
+                addWater(val, '自訂飲水');
+                input.value = '';
+            } else {
+                showToast('請輸入有效的毫升數 ⚠️');
+            }
+        }
+
+        // 刪除單筆紀錄
+        function deleteRecord(id) {
+            appState.records = appState.records.filter(r => r.id !== id);
+            saveState();
+            updateProgressUI();
+            renderRecords();
+            showToast('已刪除該筆飲水紀錄');
+        }
+
+        // 計算今日總飲水量
+        function getTotalWater() {
+            return appState.records.reduce((sum, item) => sum + item.amount, 0);
+        }
+
+        // 更新水波球與進度文字 UI
+        function updateProgressUI() {
+            const total = getTotalWater();
+            const goal = appState.dailyGoal;
+            const rawPercent = Math.round((total / goal) * 100);
+            const visualPercent = Math.min(100, Math.max(0, (total / goal) * 100));
+            const remaining = Math.max(0, goal - total);
+
+            document.getElementById('goalDisplay').textContent = goal;
+            document.getElementById('percentDisplay').textContent = `${rawPercent}%`;
+            document.getElementById('amountDisplay').textContent = `${total} / ${goal} ml`;
+
+            // 更新水波高度
+            const waveContainer = document.getElementById('waveContainer');
+            waveContainer.style.height = `${visualPercent}%`;
+
+            // 當水位超過 52% 時，將百分比文字轉為白色以提高對比度
+            const percentEl = document.getElementById('percentDisplay');
+            const amountEl = document.getElementById('amountDisplay');
+            if (visualPercent > 52) {
+                percentEl.classList.remove('text-slate-800');
+                percentEl.classList.add('text-white');
+            } else {
+                percentEl.classList.remove('text-white');
+                percentEl.classList.add('text-slate-800');
+            }
+
+            if (visualPercent > 42) {
+                amountEl.classList.remove('text-slate-600');
+                amountEl.classList.add('text-water-50');
+            } else {
+                amountEl.classList.remove('text-water-50');
+                amountEl.classList.add('text-slate-600');
+            }
+
+            // 更新剩餘水量標籤與鼓勵標語
+            const remainingEl = document.getElementById('remainingDisplay');
+            const motivationEl = document.getElementById('motivationText');
+
+            if (remaining === 0) {
+                remainingEl.textContent = '今日目標已達成 🎉';
+                remainingEl.className = 'text-xs text-emerald-700 font-semibold mt-2 bg-emerald-100/90 px-3 py-0.5 rounded-full inline-block';
+                motivationEl.textContent = '太優秀了！水分充足讓身體充滿活力！✨';
+            } else {
+                remainingEl.textContent = `還差 ${remaining} ml`;
+                remainingEl.className = 'text-xs text-slate-600 mt-2 bg-white/80 backdrop-blur-sm px-2.5 py-0.5 rounded-full inline-block';
+                
+                if (rawPercent === 0) {
+                    motivationEl.textContent = '新的一天，從一杯溫開水開始吧！✨';
+                } else if (rawPercent < 50) {
+                    motivationEl.textContent = '很棒的開始！繼續保持定時補水的好習慣 💧';
+                } else {
+                    motivationEl.textContent = '已經完成一半以上囉，再接再厲！💪';
+                }
+            }
+        }
+
+        // 渲染今日飲水紀錄清單
+        function renderRecords() {
+            const listEl = document.getElementById('recordsList');
+            const countBadge = document.getElementById('recordCountBadge');
+            countBadge.textContent = appState.records.length;
+
+            if (appState.records.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-8 text-slate-400">
+                        <i class="ph ph-drop-slash text-3xl mb-2 opacity-60"></i>
+                        <p class="text-sm">今天還沒有喝水紀錄喔！</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = appState.records.map(record => `
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-white/80 hover:bg-white border border-slate-100 transition group">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-water-50 text-water-500 flex items-center justify-center">
+                            <i class="ph-fill ph-drop text-lg"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-slate-700 text-sm">+${record.amount} ml <span class="text-xs font-normal text-slate-400 ml-1">${record.label}</span></div>
+                            <div class="text-xs text-slate-400 flex items-center gap-1">
+                                <i class="ph ph-clock"></i> ${record.time}
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="deleteRecord('${record.id}')" class="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition" title="刪除此紀錄">
+                        <i class="ph ph-trash text-base"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // ================= 智慧提醒與倒數計時邏輯 =================
+
+        // 同步設定值到表單介面
+        function syncSettingsUI() {
+            const { reminderEnabled, intervalMinutes, activeStart, activeEnd } = appState.settings;
+            document.getElementById('reminderToggle').checked = reminderEnabled;
+            document.getElementById('customIntervalInput').value = intervalMinutes;
+            document.getElementById('activeStartTime').value = activeStart;
+            document.getElementById('activeEndTime').value = activeEnd;
+
+            updateIntervalPresetButtons(intervalMinutes);
+            updateCountdownBoxState();
+        }
+
+        // 更新預設間隔按鈕的高亮狀態
+        function updateIntervalPresetButtons(minutes) {
+            document.querySelectorAll('.interval-btn').forEach(btn => {
+                const val = parseInt(btn.getAttribute('data-val'), 10);
+                if (val === minutes) {
+                    btn.className = 'interval-btn py-1.5 rounded-xl border border-water-500 bg-water-50 text-water-700 text-center font-bold transition';
+                } else {
+                    btn.className = 'interval-btn py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-center font-medium transition';
+                }
+            });
+        }
+
+        // 點擊預設間隔按鈕
+        function setIntervalPreset(minutes) {
+            appState.settings.intervalMinutes = minutes;
+            document.getElementById('customIntervalInput').value = minutes;
+            updateIntervalPresetButtons(minutes);
+            saveSettings();
+            resetCountdown(true);
+            showToast(`已設定每 ${minutes} 分鐘提醒一次 ⏰`);
+        }
+
+        // 自訂間隔輸入變更
+        function handleCustomIntervalChange() {
+            let val = parseInt(document.getElementById('customIntervalInput').value, 10);
+            if (isNaN(val) || val < 1) val = 1;
+            if (val > 480) val = 480;
+            document.getElementById('customIntervalInput').value = val;
+
+            appState.settings.intervalMinutes = val;
+            updateIntervalPresetButtons(val);
+            saveSettings();
+            resetCountdown(true);
+            showToast(`已設定每 ${val} 分鐘提醒一次 ⏰`);
+        }
+
+        // 切換提醒總開關
+        function toggleReminder() {
+            appState.settings.reminderEnabled = document.getElementById('reminderToggle').checked;
+            saveSettings();
+            updateCountdownBoxState();
+
+            if (appState.settings.reminderEnabled) {
+                resetCountdown(true);
+                showToast('已開啟智慧喝水提醒 🔔');
+            } else {
+                showToast('已暫停喝水提醒 🔕');
+            }
+        }
+
+        // 儲存作息時間設定
+        function saveSettings() {
+            appState.settings.activeStart = document.getElementById('activeStartTime').value || '09:00';
+            appState.settings.activeEnd = document.getElementById('activeEndTime').value || '22:00';
+            saveState();
+        }
+
+        // 更新倒數計時器視覺狀態
+        function updateCountdownBoxState() {
+            const box = document.getElementById('countdownBox');
+            if (appState.settings.reminderEnabled) {
+                box.classList.remove('opacity-50', 'grayscale');
+            } else {
+                box.classList.add('opacity-50', 'grayscale');
+                document.getElementById('countdownStatusText').textContent = '提醒功能已關閉';
+                document.getElementById('countdownTimer').textContent = '--:--';
+            }
+        }
+
+        // 初始化倒數計時器
+        function initCountdown() {
+            if (!appState.nextReminderTimestamp || appState.nextReminderTimestamp <= Date.now()) {
+                resetCountdown(true);
+            }
+            if (countdownTimerId) clearInterval(countdownTimerId);
+            countdownTimerId = setInterval(tickCountdown, 1000);
+            tickCountdown();
+        }
+
+        // 重置倒數計時
+        function resetCountdown(silent = false) {
+            const ms = appState.settings.intervalMinutes * 60 * 1000;
+            appState.nextReminderTimestamp = Date.now() + ms;
+            saveState();
+            tickCountdown();
+            if (!silent) {
+                showToast('已重新計算下次提醒時間 🔄');
+            }
+        }
+
+        // 檢查目前時間是否在作息時段內
+        function isWithinActiveHours() {
+            const now = new Date();
+            const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+            const [startH, startM] = appState.settings.activeStart.split(':').map(Number);
+            const [endH, endM] = appState.settings.activeEnd.split(':').map(Number);
+
+            const startTotal = startH * 60 + startM;
+            const endTotal = endH * 60 + endM;
+
+            if (startTotal <= endTotal) {
+                return currentMinutes >= startTotal && currentMinutes <= endTotal;
+            } else {
+                // 跨午夜設定 (例如 22:00 到 06:00)
+                return currentMinutes >= startTotal || currentMinutes <= endTotal;
+            }
+        }
+
+        // 每秒更新倒數計時
+        function tickCountdown() {
+            if (!appState.settings.reminderEnabled) return;
+
+            const statusEl = document.getElementById('countdownStatusText');
+            const timerEl = document.getElementById('countdownTimer');
+
+            if (!isWithinActiveHours()) {
+                statusEl.textContent = `勿擾時段中 (${appState.settings.activeStart} 開始)`;
+                timerEl.textContent = '靜音中';
+                return;
+            }
+
+            statusEl.textContent = '距離下次喝水提醒';
+            const diff = appState.nextReminderTimestamp - Date.now();
+
+            if (diff <= 0) {
+                // 時間到！觸發提醒並重置下一個週期
+                triggerReminderNow();
+                resetCountdown(true);
+            } else {
+                const totalSeconds = Math.ceil(diff / 1000);
+                const mins = Math.floor(totalSeconds / 60);
+                const secs = totalSeconds % 60;
+                timerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }
+        }
+
+        // ================= 通知與 Web Audio 水滴音效 =================
+
+        // 檢查桌面通知權限狀態並更新按鈕外觀
+        function checkNotificationStatus() {
+            const btn = document.getElementById('btnRequestNotif');
+            const textEl = document.getElementById('notifBtnText');
+
+            if (!('Notification' in window)) {
+                textEl.textContent = '不支援桌面通知';
+                btn.disabled = true;
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+                return;
+            }
+
+            if (Notification.permission === 'granted') {
+                textEl.textContent = '桌面通知已開啟';
+                btn.classList.remove('bg-water-500', 'hover:bg-water-600', 'text-white');
+                btn.classList.add('bg-emerald-50', 'text-emerald-600', 'border', 'border-emerald-200');
+            } else if (Notification.permission === 'denied') {
+                textEl.textContent = '通知權限被封鎖';
+                btn.classList.remove('bg-water-500', 'hover:bg-water-600');
+                btn.classList.add('bg-slate-400');
+            }
+        }
+
+        // 請求桌面通知權限
+        function requestNotificationPermission() {
+            if (!('Notification' in window)) {
+                showToast('您的瀏覽器不支援桌面通知功能');
+                return;
+            }
+
+            if (Notification.permission === 'granted') {
+                sendDesktopNotification('水潤生活 💧', '桌面通知功能運作正常！我們會準時提醒您喝水。');
+                showToast('已發送測試桌面通知');
+                return;
+            }
+
+            Notification.requestPermission().then(permission => {
+                checkNotificationStatus();
+                if (permission === 'granted') {
+                    playWaterDropSound();
+                    sendDesktopNotification('水潤生活 💧', '已成功開啟喝水桌面提醒！');
+                    showToast('桌面通知已開啟 ✅');
+                } else {
+                    showToast('您未允許桌面通知，仍可使用網頁音效與彈窗提醒');
+                }
+            });
+        }
+
+        // 發送瀏覽器原生桌面通知
+        function sendDesktopNotification(title, body) {
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                    const notif = new Notification(title, {
+                        body: body,
+                        icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="%230ea5e9"/><path d="M50 22 C50 22 28 48 28 63 A22 22 0 0 0 72 63 C72 48 50 22 50 22 Z" fill="white"/></svg>'
+                    });
+                    notif.onclick = () => {
+                        window.focus();
+                        notif.close();
+                    };
+                } catch (e) {
+                    console.error('桌面通知發送失敗:', e);
+                }
+            }
+        }
+
+        // 立即觸發完整提醒（音效 + 桌面通知 + 視覺彈窗）
+        function triggerReminderNow() {
+            playWaterDropSound();
+            sendDesktopNotification('該補充水分囉！💧', '喝杯水休息一下，保持身體水潤健康吧！');
+            openReminderModal();
+        }
+
+        // 使用 Web Audio API 合成清脆水滴音效（無需任何外部音訊檔案）
+        function playWaterDropSound() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+
+                const ctx = new AudioCtx();
+                const now = ctx.currentTime;
+
+                // 第一聲清脆水滴
+                const osc1 = ctx.createOscillator();
+                const gain1 = ctx.createGain();
+                osc1.type = 'sine';
+                osc1.frequency.setValueAtTime(520, now);
+                osc1.frequency.exponentialRampToValueAtTime(1150, now + 0.14);
+
+                gain1.gain.setValueAtTime(0.01, now);
+                gain1.gain.linearRampToValueAtTime(0.35, now + 0.02);
+                gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+                osc1.connect(gain1);
+                gain1.connect(ctx.destination);
+                osc1.start(now);
+                osc1.stop(now + 0.19);
+
+                // 第二聲輕柔泛音水滴（增加層次感）
+                const osc2 = ctx.createOscillator();
+                const gain2 = ctx.createGain();
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(780, now + 0.16);
+                osc2.frequency.exponentialRampToValueAtTime(1480, now + 0.30);
+
+                gain2.gain.setValueAtTime(0.01, now + 0.16);
+                gain2.gain.linearRampToValueAtTime(0.25, now + 0.18);
+                gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+                osc2.connect(gain2);
+                gain2.connect(ctx.destination);
+                osc2.start(now + 0.16);
+                osc2.stop(now + 0.36);
+            } catch (e) {
+                console.warn('音效播放受限（可能需要先與頁面互動）:', e);
+            }
+        }
+
+        // ================= 彈窗 (Modal) 與提示控制 =================
+
+        function openReminderModal() {
+            const modal = document.getElementById('reminderModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeReminderModal() {
+            const modal = document.getElementById('reminderModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            resetCountdown(true);
+        }
+
+        function quickDrinkFromModal(amount) {
+            closeReminderModal();
+            addWater(amount, '提醒補水');
+        }
+
+        function openGoalModal() {
+            document.getElementById('goalInput').value = appState.dailyGoal;
+            const modal = document.getElementById('goalModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeGoalModal() {
+            const modal = document.getElementById('goalModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveGoal() {
+            const val = parseInt(document.getElementById('goalInput').value, 10);
+            if (val && val >= 200 && val <= 10000) {
+                appState.dailyGoal = val;
+                saveState();
+                updateProgressUI();
+                closeGoalModal();
+                showToast(`每日喝水目標已更新為 ${val} ml 🎯`);
+            } else {
+                showToast('請輸入 200 至 10000 之間的數值');
+            }
+        }
+
+        function openResetConfirmModal() {
+            if (appState.records.length === 0) {
+                showToast('目前沒有紀錄需要重置喔');
+                return;
+            }
+            const modal = document.getElementById('resetConfirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetConfirmModal() {
+            const modal = document.getElementById('resetConfirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmResetToday() {
+            appState.records = [];
+            saveState();
+            updateProgressUI();
+            renderRecords();
+            closeResetConfirmModal();
+            showToast('今日飲水進度已重置 🔄');
+        }
+
+        // 顯示浮動輕提示 (Toast)
+        let toastTimeout = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = message;
+            
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
